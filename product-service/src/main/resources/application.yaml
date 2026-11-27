@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: product-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
+    # Revisar explicacion en D:\repositories\java\microservice-ecommerce\inventory-service\src\main\resources\application.yaml
+    # Tampoco olvidar agregar las dependencias del config client para conectarse al servidor de configuracion

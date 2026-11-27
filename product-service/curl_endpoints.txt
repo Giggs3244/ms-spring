@@ -1,0 +1,23 @@
+BASE_URL=http://localhost:8080/api/v1/products
+
+### Desde Powershell
+
+### Crear
+
+'{"name":"Laptop Pro","description":"Laptop 16 pulgadas","price":1299.99}' | curl.exe -i -X POST "http://localhost:8080/api/v1/products" -H "Content-Type: application/json" -d '@-'
+
+### Obtener todos
+
+curl.exe -i "http://localhost:8080/api/v1/products"
+
+### Obtener un producto especifico por ID
+
+curl.exe -i "http://localhost:8080/api/v1/products/1"
+
+### Actualizar
+
+'{"name":"Laptop Pro Max","description":"Version actualizada","price":1499.99}' | curl.exe -i -X PUT "http://localhost:8080/api/v1/products/4" -H "Content-Type: application/json" -d '@-'
+
+### Eliminar
+
+curl.exe -i -X DELETE "http://localhost:8080/api/v1/products/1"

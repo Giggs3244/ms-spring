@@ -1,0 +1,53 @@
+services:
+  # 1. El Servicio de Base de Datos
+  mongodb: # nombre del servicio, importante: con este valor se hace referencia en otros servicios, por ejemplo, en la url de conexion en la linea 23
+    image: mongo:8.3.17 # imagen de docker hub
+    container_name: mongodb # nombre del contenedor al usar docker ps
+    # restart: always # si se cae el contenedor (por ejemplo, la computadora se apaga) con esta instruccion se inicia el contenedor de mongo
+    ports:
+      - "27017:27017" # el primer puerto es del host, el segundo es del contenedor. El primero puede ser cualquiera disponible en nuestra computadora, el segundo corresponde a la definicion de la imagen, en este caso la imagen mongo usa especificamente el puerto 27017
+    environment: # variables de entorno
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=password
+    volumes: # mongo_data corresponde al volumen declarado, donde se persistiran los datos de los contenedores, la ruta /data/db es especifica de la imagen mongo (donde persiste los datos)
+      - mongo_data:/data/db  # <--- ¡Aquí salvamos los datos! Para que cuando se detenga el servicio (contenedor), los datos almacenados no se pierdan
+
+  inventory-db:
+    image: mysql:8
+    container_name: inventory_db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory-db
+    volumes:
+      - inventory_data:/var/lib/mysql
+
+  order-db:
+    image: postgres:16-alpine
+    container_name: order_db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: order-db
+    volumes:
+      - order_data:/var/lib/postgresql/data
+#  # 2. Nuestra Aplicación (Product Service)
+#  product-service: # identificador - nombre del servicio usado por docker para temas de red y logs
+#    build: product-service              # Usa el Dockerfile de la carpeta actual
+#    container_name: product-service
+#    ports:
+#      - "8080:8080"
+#    environment:
+#      # Sobrescribimos la config de Spring para usar Docker
+#      # Fíjate: usamos 'mongodb' en lugar de 'localhost'
+#      - SPRING_DATA_MONGODB_URI=mongodb://root:password@mongodb:27017/product-db?authSource=admin # mondogb:27017 hace referencia al servicio mongodb definido en la linea 3 en este archivo y el puerto hace referencia al puerto del servicio - contenedor (linea 7). No se hace referencia directamente a localhost ya que se haria referencia al mismo contenedor (product-service) y mongo no esta corriendo en el mismo contenedor, dando un error de conexion. Desde el host (nuestra computadora) si hariamos referencia a localhost porque docker nos redireccionaria al contenedor de acuerdo al puerto utilizado; localhost:8080 nos redirecciona al contenedor Java, localhost:27017 nos redirecciona al contenedor mongodb
+#    depends_on:
+#      - mongodb           # Espera a que la BD arranque primero
+
+volumes:
+  mongo_data:             # Declaramos el volumen persistente
+  inventory_data:
+  order_data:

@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: inventory-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
+    # Para importar la configuracion de este microservicio cliente almacenada en un servidor de configuracion
+      # optional indica que si no tiene acceso a la configuracion, arranque el servidor, util para ambiente local-dev
+    # configserver es el protocolo
+    # http://localhost:8888 es el servidor con la configuracion del microservicio
+
+    # Para hacer uso de la configuracion en otro servidor, el microservicio cliente debe agregar la dependencia
+
+#    <spring-cloud.version>2026.0.0</spring-cloud.version>:
+#
+#    <dependency>
+#    <groupId>org.springframework.cloud</groupId>
+#    <artifactId>spring-cloud-starter-config</artifactId>
+#    </dependency>
+#
+#    <dependencyManagement>
+#    <dependencies>
+#    <dependency>
+#    <groupId>org.springframework.cloud</groupId>
+#    <artifactId>spring-cloud-dependencies</artifactId>
+#    <version>${spring-cloud.version}</version>
+#    <type>pom</type>
+#    <scope>import</scope>
+#    </dependency>
+#    </dependencies>
+#    </dependencyManagement>
