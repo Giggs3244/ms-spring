@@ -1,9 +1,9 @@
 spring:
   application:
     name: discovery-server
-server:
+server: # ruta http://localhost:8761/
   port: 8761
-eureka:
+eureka: # Eureka es cliente y servidor, en esta aplicacion spring boot lo usaremos como servidor standalone y se desactiva la config de Eureka como cliente.
   client: # En producción, normalmente se usan varios servidores Eureka (para alta disponibilidad - si uno falla, hay otro disponible)
     register-with-eureka: false # false para apagar las funcionalidades de replicacion y sincronizacion (por ejemplo, cuando se registra un nuevo microservicio en el servidor A, se actualice tambien en el servidor B)
     fetch-registry: false # al ser la unica instancia, se considera como fuente de la verdad, no tiene que ir a otras instancias a consultar ni sincronizar
