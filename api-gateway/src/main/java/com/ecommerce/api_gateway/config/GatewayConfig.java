@@ -11,6 +11,11 @@ public class GatewayConfig {
      @Bean
      public RouteLocator routeLocator(RouteLocatorBuilder builder) {
          /**
+          *
+          * return builder.routes()
+          *                  .route("product-service",
+          *                          r -> r.path("/api/v1/products/**").uri("lb://PRODUCT-SERVICE")).build();
+          *
           * Con esta instruccion cuando accedamos al puerto 9000 en nuestro localhost
           * haciendo referencia a una ruta del ms product-service
           * el api gateway nos redireccionara a la direccion expuesta por el ms de product-service
@@ -25,7 +30,7 @@ public class GatewayConfig {
           * En Eureka, los nombres de los microservicios registrados quedan en mayuscula sostenida
           *
           * El api gateway enruta y guia hacia el microservicio que puede cumplir con la solicitud
-          * y eureka sabe a donde enrutar (tiene el registro de los microservicios disponibles)
+          * y eureka sabe a donde enrutar, a que endpoint y puerto (tiene el registro de los microservicios disponibles)
           */
          return builder.routes()
                  .route("product-service",
