@@ -23,3 +23,31 @@ Esto para que el Servidor Descubrimiento de Eureka, identifique a todas las inst
 - Colocar -Deureka.instance.instance-id=${spring.application.name}:${random.uuid} en la caja de VM options
 
 ![allow-vm-options.png](allow-vm-options.png)
+
+# Para ejecutar y probar las peticiones Http
+
++ Abrir el archivo generated-requests.http en IntelliJ IDEA
++ Ejecutar la petición deseada
++ En el archivo scratches/http-client.env.json, se encuentra la configuración de OAuth2 (así se referencia la configuración del archivo: Authorization: Bearer {{$auth.token("keycloak")}})
+
+### Contenido del archivo
+
+```application/json
+  {
+  "dev": {
+  "Security": {
+  "Auth": {
+  "keycloak": {
+  "Type": "OAuth2",
+  "Grant Type": "Password",
+  "Token URL": "http://localhost:8080/realms/ecommerce-realm/protocol/openid-connect/token",
+  "Client ID": "api-gatewat-client",
+  "Client Secret": "iFhqFCdTNd8nZtV16mgBlkBgo4Ycoq1a7bYmsQUu3Ht8jykWiwDHit3DZc5sMTMRd8eMYekvsGPrJb85SMJQXC",
+  "Username": "test_user",
+  "Password": "123"
+  }
+  }
+  }
+  }
+  }
+```
