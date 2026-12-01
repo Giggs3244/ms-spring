@@ -36,7 +36,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderResponse placeOrder(OrderRequest orderRequest) {
+    public OrderResponse placeOrder(OrderRequest orderRequest, String userId) {
         if (!ordersEnabled) {
             log.warn("Order rejected: Order service is disabled");
             throw new RuntimeException("Order service is disabled");
@@ -70,6 +70,7 @@ public class OrderServiceImpl implements OrderService {
                 .toList();
 
         Order order = new Order();
+        order.setUserId(userId);
         order.setOrderNumber(UUID.randomUUID().toString());
         order.setOrderLineItemsList(orderLineItems);
 
@@ -82,11 +83,27 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<OrderResponse> getOrders(String userId, boolean isAdmin) {
+        List<Order> orders;
+
+        if (isAdmin) {
+            orders = orderRepository.findAll();
+        } else {
+            orders = orderRepository.findByUserId(userId);
+        }
+
+        return orders.stream().map(orderMapper::toOrderResponse).toList();
+    }
+
+    /*
+    @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrders() {
         return orderRepository.findAll().stream()
                 .map(orderMapper::toOrderResponse)
                 .toList();
     }
+    */
 
     @Override
     @Transactional(readOnly = true)

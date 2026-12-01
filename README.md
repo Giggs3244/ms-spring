@@ -51,3 +51,13 @@ Esto para que el Servidor Descubrimiento de Eureka, identifique a todas las inst
   }
   }
 ```
+
+# Keycloak
+
+## Para ingresar como admin
+
+http://localhost:8080/
+
+## Para ingresar a Keycloak como un usuario
+
+http://localhost:8080/realms/ecommerce-realm/account
