@@ -34,6 +34,35 @@ services:
       POSTGRES_DB: order-db
     volumes:
       - order_data:/var/lib/postgresql/data
+
+  keycloak-db:
+    image: postgres:16-alpine
+    container_name: keycloak_db
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: keycloak-db
+    volumes:
+      - keycloak_data:/var/lib/postgresql/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak
+    command: start-dev # Modo desarrollo (rápido y sin HTTPS obligatorio)
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak_db:5432/keycloak-db # container_name:container_port/db_name
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: password
+      # Credenciales del Super Admin (Para entrar a la consola ya mismo)
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    depends_on:
+      - keycloak-db
 #  # 2. Nuestra Aplicación (Product Service)
 #  product-service: # identificador - nombre del servicio usado por docker para temas de red y logs
 #    build: product-service              # Usa el Dockerfile de la carpeta actual
@@ -51,3 +80,4 @@ volumes:
   mongo_data:             # Declaramos el volumen persistente
   inventory_data:
   order_data:
+  keycloak_data:
