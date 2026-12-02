@@ -60,4 +60,11 @@ http://localhost:8080/
 
 ## Para ingresar a Keycloak como un usuario
 
+
 http://localhost:8080/realms/ecommerce-realm/account
+
+# Actuator
+
+## Revisar estado circuit breaker con actuator
+
+http://localhost:port_ms/actuator/circuitbreakers

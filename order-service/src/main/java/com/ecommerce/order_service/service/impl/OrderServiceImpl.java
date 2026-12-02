@@ -9,6 +9,7 @@ import com.ecommerce.order_service.model.OrderLineItems;
 import com.ecommerce.order_service.repository.OrderRepository;
 import com.ecommerce.order_service.service.OrderService;
 import com.ecommerce.order_service.service.client.InventoryClient;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,8 +35,15 @@ public class OrderServiceImpl implements OrderService {
     @Value("${orders.enabled:true}")
     private boolean ordersEnabled;
 
+    public OrderResponse fallbackMethod(OrderRequest orderRequest, String userId, Throwable throwable) {
+        log.error("Fallback Order Request Error", throwable);
+
+        return new OrderResponse();
+    }
+
     @Override
     @Transactional
+    @CircuitBreaker(name = "inventory", fallbackMethod = "fallbackMethod")
     public OrderResponse placeOrder(OrderRequest orderRequest, String userId) {
         if (!ordersEnabled) {
             log.warn("Order rejected: Order service is disabled");
