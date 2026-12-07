@@ -63,6 +63,18 @@ services:
       - "8080:8080"
     depends_on:
       - keycloak-db
+  rabbitmq:
+    image: rabbitmq:4.3.8-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"   # Puerto para comunicación entre microservicios
+      - "15672:15672" # Puerto para la consola de gestión web
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq # <--- ¡La persistencia!
+
 #  # 2. Nuestra Aplicación (Product Service)
 #  product-service: # identificador - nombre del servicio usado por docker para temas de red y logs
 #    build: product-service              # Usa el Dockerfile de la carpeta actual
@@ -81,3 +93,4 @@ volumes:
   inventory_data:
   order_data:
   keycloak_data:
+  rabbitmq_data:
