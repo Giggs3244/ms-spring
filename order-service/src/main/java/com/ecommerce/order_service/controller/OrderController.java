@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/api/v1/order") // Versionado v1
@@ -30,11 +31,21 @@ public class OrderController {
      * 	Nos permite acceder a la informacion del jwt que pertenece al usuario autenticado
      * 	accedemos a su userId y a los roles para comprobar si es admin o user
      */
+    @PostMapping("/other/path")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CompletableFuture<OrderResponse> placeOrder(@Valid @RequestBody OrderRequest orderRequest,
+                                                       @AuthenticationPrincipal Jwt jwt) {
+        return orderService.placeOrder(orderRequest, jwt.getSubject());
+    }
+
+    /**
+     * Se creo para no eliminar el metodo placeOrder usado como documentacion del uso Time Limiter (Timeout pattern)
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponse placeOrder(@Valid @RequestBody OrderRequest orderRequest,
-                                    @AuthenticationPrincipal Jwt jwt) {
-        return orderService.placeOrder(orderRequest, jwt.getSubject());
+    public OrderResponse createOrder(@Valid @RequestBody OrderRequest orderRequest,
+                                                       @AuthenticationPrincipal Jwt jwt) {
+        return orderService.createOrder(orderRequest, jwt.getSubject());
     }
 
     @GetMapping

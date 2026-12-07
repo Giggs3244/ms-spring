@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keycloak: Evolución de la Seguridad</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Courier New', monospace;
+            overflow-x: hidden;
+        }
+        
+        .slide {
+            min-height: 100vh;
+            padding: 60px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-bottom: 3px solid #007acc;
+        }
+        
+        h1 {
+            color: #4ec9b0;
+            font-size: 3.5em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        h2 {
+            color: #569cd6;
+            font-size: 2.8em;
+            margin-bottom: 25px;
+            border-left: 8px solid #569cd6;
+            padding-left: 25px;
+        }
+        
+        h3 {
+            color: #ce9178;
+            font-size: 2em;
+            margin: 30px 0 20px 0;
+        }
+        
+        .subtitle {
+            color: #9cdcfe;
+            font-size: 1.8em;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+        
+        .big-idea {
+            background: linear-gradient(135deg, #264f78 0%, #1e3a5f 100%);
+            border-left: 8px solid #4fc1ff;
+            padding: 40px;
+            margin: 40px 0;
+            border-radius: 10px;
+            font-size: 1.8em;
+            color: #4fc1ff;
+            font-weight: bold;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+        }
+        
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin: 40px 0;
+        }
+        
+        .method {
+            background: #2d2d30;
+            padding: 35px;
+            border-radius: 12px;
+            border: 4px solid;
+            transition: transform 0.3s;
+        }
+        
+        .method:hover {
+            transform: translateY(-10px);
+        }
+        
+        .artesanal {
+            border-color: #f48771;
+            background: linear-gradient(135deg, #2d2d30 0%, #3a2d2d 100%);
+        }
+        
+        .moderno {
+            border-color: #4ec9b0;
+            background: linear-gradient(135deg, #2d2d30 0%, #2d3a34 100%);
+        }
+        
+        .method-title {
+            font-size: 2.2em;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+        
+        .artesanal .method-title { color: #f48771; }
+        .moderno .method-title { color: #4ec9b0; }
+        
+        .method-content {
+            font-size: 1.3em;
+            line-height: 1.9;
+        }
+        
+        .problem {
+            background: #5a1d1d;
+            padding: 25px;
+            margin-top: 25px;
+            border-radius: 8px;
+            border-left: 5px solid #f48771;
+        }
+        
+        .problem-title {
+            color: #f48771;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .benefit {
+            background: #1d3a2d;
+            padding: 25px;
+            margin-top: 25px;
+            border-radius: 8px;
+            border-left: 5px solid #4ec9b0;
+        }
+        
+        .benefit-title {
+            color: #4ec9b0;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .qa-section {
+            background: #252526;
+            padding: 35px;
+            margin: 30px 0;
+            border-radius: 10px;
+            border: 3px solid #c586c0;
+        }
+        
+        .question {
+            color: #c586c0;
+            font-size: 2em;
+            margin: 25px 0 15px 0;
+            font-weight: bold;
+        }
+        
+        .answer {
+            color: #9cdcfe;
+            font-size: 1.5em;
+            margin-left: 40px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+        
+        .highlight {
+            background: #3c1f1f;
+            padding: 20px 30px;
+            border-left: 6px solid #f48771;
+            margin: 20px 0;
+            font-size: 1.6em;
+            color: #f48771;
+            font-weight: bold;
+        }
+        
+        .architecture {
+            background: #1e1e1e;
+            padding: 40px;
+            border: 3px solid #007acc;
+            border-radius: 10px;
+            margin: 40px 0;
+        }
+        
+        .flow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 30px 0;
+            font-size: 1.5em;
+        }
+        
+        .flow-item {
+            background: #2d2d30;
+            padding: 25px 35px;
+            border-radius: 10px;
+            border: 3px solid #569cd6;
+            color: #4ec9b0;
+            font-weight: bold;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .flow-arrow {
+            color: #569cd6;
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+        
+        .benefit-card {
+            background: #2d2d30;
+            padding: 30px;
+            border-radius: 10px;
+            border-left: 6px solid #4ec9b0;
+            transition: transform 0.3s;
+        }
+        
+        .benefit-card:hover {
+            transform: translateX(15px);
+            background: #3a3a3a;
+        }
+        
+        .benefit-card-title {
+            color: #4ec9b0;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .benefit-card-content {
+            font-size: 1.3em;
+            line-height: 1.8;
+            color: #d4d4d4;
+        }
+        
+        .key-point {
+            background: #264f78;
+            padding: 25px 35px;
+            margin: 25px 0;
+            border-radius: 8px;
+            font-size: 1.5em;
+            border-left: 6px solid #4fc1ff;
+        }
+        
+        .emphasis {
+            color: #d7ba7d;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        
+        .code-block {
+            background: #1e1e1e;
+            border: 2px solid #007acc;
+            padding: 25px;
+            border-radius: 8px;
+            margin: 25px 0;
+            font-family: 'Consolas', monospace;
+            font-size: 1.2em;
+            color: #ce9178;
+        }
+        
+        .slide-number {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #007acc;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50%;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- SLIDE 1: PORTADA -->
+    <div class="slide">
+        <h1>🔐 Clase 7.1</h1>
+        <div class="subtitle">De Seguridad Artesanal a Seguridad Delegada</div>
+        <div class="big-idea">
+            ¿Por qué agregar OTRA "caja" a nuestra arquitectura?<br>
+            Spoiler: No es complejidad, es profesionalización.
+        </div>
+    </div>
+
+    <!-- SLIDE 2: EL GRAN CONTRASTE -->
+    <div class="slide">
+        <h2>1️⃣ El Gran Contraste</h2>
+        <div class="subtitle">JWT Casero vs Identity Provider</div>
+        
+        <div class="comparison">
+            <div class="method artesanal">
+                <div class="method-title">🔨 Método "Artesanal"</div>
+                <div class="method-content">
+                    <strong>TÚ HACES TODO:</strong><br><br>
+                    ✓ Tabla <span class="emphasis">Users</span> en tu BD<br>
+                    ✓ Programas <span class="emphasis">/login</span><br>
+                    ✓ Encriptas contraseñas (BCrypt)<br>
+                    ✓ Generas el JWT manualmente<br>
+                    ✓ Programas "Olvidé mi contraseña"<br>
+                    ✓ Manejas roles y permisos<br>
+                    ✓ Implementas "Login con Google"
+                </div>
+                
+                <div class="problem">
+                    <div class="problem-title">⚠️ EL PROBLEMA</div>
+                    <div style="font-size: 1.3em;">
+                        Si tienes 10 microservicios...<br>
+                        ¿Repetimos esto 10 veces?<br><br>
+                        <span style="color: #f48771; font-size: 1.4em;">Es inseguro y difícil de mantener</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="method moderno">
+                <div class="method-title">🚀 Método "Moderno"</div>
+                <div class="method-content">
+                    <strong>DELEGAS TODO:</strong><br><br>
+                    ✓ Contratas un <span class="emphasis">"Portero Profesional"</span><br>
+                    ✓ NO tienes tabla de usuarios<br>
+                    ✓ NO programas /login<br>
+                    ✓ NO tocas contraseñas<br>
+                    ✓ Keycloak genera el JWT<br>
+                    ✓ Tu app SOLO valida la firma
+                </div>
+                
+                <div class="benefit">
+                    <div class="benefit-title">✅ EL FLUJO</div>
+                    <div style="font-size: 1.3em;">
+                        Usuario quiere entrar → Tu app dice:<br>
+                        <span style="color: #4ec9b0; font-size: 1.4em;">"No sé quién eres, ve con Keycloak"</span><br><br>
+                        Keycloak valida → Da Token → Tu app confía en la firma
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="highlight">
+            🎯 TÚ TE LAVAS LAS MANOS - Tus microservicios NO saben de seguridad
+        </div>
+    </div>
+
+    <!-- SLIDE 3: ¿QUÉ ES KEYCLOAK? -->
+    <div class="slide">
+        <h2>2️⃣ ¿Qué es exactamente Keycloak?</h2>
+        <div class="subtitle">Resolviendo mitos y dudas</div>
+        
+        <div class="qa-section">
+            <div class="question">❓ ¿Es Gratis?</div>
+            <div class="answer">
+                <span style="font-size: 1.6em; color: #4ec9b0;">✅ SÍ - 100% Open Source</span><br><br>
+                • Licencia Apache 2.0<br>
+                • Es el motor que usa RedHat para productos de pago<br>
+                • La versión comunitaria es <span class="emphasis">completa y gratuita</span><br>
+                • No hay "trampas" ni versiones "premium" recortadas
+            </div>
+            
+            <div class="question">❓ ¿Se necesita registro en la nube?</div>
+            <div class="answer">
+                <span style="font-size: 1.6em; color: #4ec9b0;">✅ NO - Tú eres el dueño</span><br><br>
+                Esto NO es como Auth0 o Firebase Auth donde dependes de la nube de otro.<br><br>
+                <span class="emphasis">Te bajas el software (imagen Docker) y lo corres en TU máquina.</span><br>
+                Nadie más tiene acceso.
+            </div>
+            
+            <div class="question">❓ ¿Dónde quedan almacenados los datos?</div>
+            <div class="answer">
+                <span style="font-size: 1.6em; color: #4ec9b0;">✅ En TU Base de Datos</span><br><br>
+                • Keycloak necesita su propia BD (usaremos PostgreSQL en Docker)<br>
+                • Ahí guarda usuarios, roles y contraseñas <span class="emphasis">(encriptadas)</span><br>
+                • Los datos viven en <span class="emphasis">TU infraestructura</span> (localhost ahora, tu servidor mañana)<br>
+                • NO en servidores de Keycloak ni en la nube
+            </div>
+        </div>
+        
+        <div class="key-point">
+            <span style="font-size: 1.5em;">🔑 PUNTO CLAVE:</span><br>
+            Keycloak es un <span class="emphasis">software que TÚ instalas</span>, no un servicio en la nube.<br>
+            Es como instalar PostgreSQL o MongoDB.
+        </div>
+    </div>
+
+    <!-- SLIDE 4: ¿POR QUÉ HACEMOS ESTO? -->
+    <div class="slide">
+        <h2>3️⃣ ¿Por qué hacemos esto?</h2>
+        <div class="subtitle">Beneficios que justifican la inversión</div>
+        
+        <div class="benefits-grid">
+            <div class="benefit-card">
+                <div class="benefit-card-title">🎯 Centralización</div>
+                <div class="benefit-card-content">
+                    Creas el usuario <span class="emphasis">UNA VEZ</span> y sirve para:<br><br>
+                    • Inventory Service<br>
+                    • Order Service<br>
+                    • Product Service<br>
+                    • Frontend<br>
+                    • Cualquier nuevo servicio<br><br>
+                    <span style="color: #4ec9b0; font-size: 1.2em;">Single Sign-On (SSO)</span>
+                </div>
+            </div>
+            
+            <div class="benefit-card">
+                <div class="benefit-card-title">🌍 Estándares</div>
+                <div class="benefit-card-content">
+                    Usamos <span class="emphasis">OAuth2</span> y <span class="emphasis">OIDC</span><br>
+                    (OpenID Connect)<br><br>
+                    Son los estándares mundiales:<br>
+                    • Google los usa<br>
+                    • Facebook los usa<br>
+                    • GitHub los usa<br><br>
+                    <span style="color: #4ec9b0; font-size: 1.2em;">Aprendes algo universal, no "trucos de Spring"</span>
+                </div>
+            </div>
+            
+            <div class="benefit-card">
+                <div class="benefit-card-title">🛡️ Seguridad</div>
+                <div class="benefit-card-content">
+                    Keycloak se dedica <span class="emphasis">SOLO a seguridad</span><br><br>
+                    • Cientos de expertos parchando vulnerabilidades<br>
+                    • Auditorías constantes<br>
+                    • Battle-tested en producción mundial<br><br>
+                    <span style="color: #4ec9b0; font-size: 1.2em;">Más seguro que un login programado por nosotros en una tarde</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="big-idea" style="margin-top: 50px;">
+            💡 No estamos complicando, estamos <span class="emphasis">profesionalizando</span>
+        </div>
+    </div>
+
+    <!-- SLIDE 5: EL NUEVO MAPA -->
+    <div class="slide">
+        <h2>4️⃣ El Nuevo Mapa</h2>
+        <div class="subtitle">Arquitectura de la Sección 7</div>
+        
+        <div class="architecture">
+            <h3 style="color: #4fc1ff; text-align: center; margin-bottom: 40px;">
+                FLUJO DE AUTENTICACIÓN
+            </h3>
+            
+            <div class="flow">
+                <div class="flow-item">Usuario</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">Login</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item" style="border-color: #d7ba7d; color: #d7ba7d;">Keycloak</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">Token JWT</div>
+            </div>
+            
+            <div style="text-align: center; font-size: 2em; color: #569cd6; margin: 30px 0;">
+                ⬇️
+            </div>
+            
+            <div class="flow">
+                <div class="flow-item" style="border-color: #4ec9b0;">API Gateway</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">Product</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">Order</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">Inventory</div>
+            </div>
+        </div>
+        
+        <div class="key-point">
+            <span style="font-size: 1.4em;">🔐 Gateway valida el Token</span><br>
+            Si el token es válido (firmado por Keycloak), deja pasar la petición.<br>
+            Los microservicios NO tocan seguridad, solo reciben requests validados.
+        </div>
+        
+        <div class="highlight" style="margin-top: 40px;">
+            🎯 SEPARACIÓN DE RESPONSABILIDADES:<br>
+            Keycloak = Seguridad | Microservicios = Lógica de Negocio
+        </div>
+    </div>
+
+    <!-- SLIDE 6: RESUMEN FINAL -->
+    <div class="slide">
+        <h2>📚 Resumen: ¿Qué hemos aprendido?</h2>
+        
+        <div class="benefits-grid" style="margin-top: 50px;">
+            <div class="benefit-card">
+                <div class="benefit-card-title">1. Control Total</div>
+                <div class="benefit-card-content">
+                    • Tus datos en TU base de datos<br>
+                    • No dependes de servicios externos<br>
+                    • 100% gratuito y open source
+                </div>
+            </div>
+            
+            <div class="benefit-card">
+                <div class="benefit-card-title">2. Profesional</div>
+                <div class="benefit-card-content">
+                    • Estándares OAuth2/OIDC<br>
+                    • Arquitectura empresarial<br>
+                    • Seguridad de nivel mundial
+                </div>
+            </div>
+            
+            <div class="benefit-card">
+                <div class="benefit-card-title">3. Simplicidad</div>
+                <div class="benefit-card-content">
+                    • Un solo lugar para usuarios<br>
+                    • Microservicios limpios de seguridad<br>
+                    • Single Sign-On automático
+                </div>
+            </div>
+        </div>
+        
+        <div class="big-idea" style="margin-top: 60px; font-size: 2em;">
+            🚀 En la próxima clase: Instalación y Configuración de Keycloak<br>
+            <span style="font-size: 0.7em; color: #9cdcfe;">(Spoiler: Es un docker-compose de 20 líneas)</span>
+        </div>
+    </div>
+
+</body>
+</html>

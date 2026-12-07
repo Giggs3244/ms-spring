@@ -56,6 +56,13 @@ public class InventoryController {
     @PutMapping("/reduce/{sku}")
     @ResponseStatus(HttpStatus.OK)
     public String reduceStock(@PathVariable String sku, @RequestParam("quantity") Integer quantity) {
+        /* Esto se utilizo para simular un Timeout en el servicio Order
+
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }*/
         inventoryService.reduceStock(sku, quantity);
         return "Stock reducido exitosamente";
     }

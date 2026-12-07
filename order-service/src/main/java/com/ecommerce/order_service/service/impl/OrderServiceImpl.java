@@ -10,6 +10,8 @@ import com.ecommerce.order_service.repository.OrderRepository;
 import com.ecommerce.order_service.service.OrderService;
 import com.ecommerce.order_service.service.client.InventoryClient;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
+import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @RequiredArgsConstructor
@@ -35,16 +38,117 @@ public class OrderServiceImpl implements OrderService {
     @Value("${orders.enabled:true}")
     private boolean ordersEnabled;
 
-    public OrderResponse fallbackMethod(OrderRequest orderRequest, String userId, Throwable throwable) {
+    /**
+     * El metodo de fallback del circuit breaker debe tener la misma firma que le metodo original, con el parametro adicional y final: Throwable
+     */
+    public CompletableFuture<OrderResponse> fallbackMethod(OrderRequest orderRequest, String userId, Throwable throwable) {
         log.error("Fallback Order Request Error", throwable);
 
-        return new OrderResponse();
+        throw new RuntimeException("El servicio de inventario no responde. Por favor intente mas tarde.");
     }
 
+    /**
+     * El uso de la estrategia timeout (TimeLimiter) requiere que el metodo sea asincrono, por eso se agrega CompletableFuture en el tipo que retorna el metodo. Al ser
+     * asincrono, resilience4j puede detener la ejecucion de un hilo que no es el principal (CompletableFuture.supplyAsync usa un hilo aparte del principal, el hilo que usa
+     * por defecto lo toma del pool: ForkJoinPool.commonPool() (este crea o reutiliza hilos de acuerdo a la carga) a menos que se especifique un Executor (segundo parametro de supplyAsync)).
+     * El fallback tambien requiere la misma firma.
+
+     * NOTA: TimeLimiter funciona en un stack asincrono como Spring Webflux, en este repo se utiliza Spring MVC + Tomcat (stack sincrono)
+     * por lo tanto se lanza la excepcion en la linea 106 para desencadenar el timeout.
+     *
+     * El Time Limiter cancela la espera del lado del cliente, pero NO mata el hilo del servidor. (Inventory sigue su ejecucion normal)
+     */
     @Override
     @Transactional
     @CircuitBreaker(name = "inventory", fallbackMethod = "fallbackMethod")
-    public OrderResponse placeOrder(OrderRequest orderRequest, String userId) {
+    @Retry(name = "inventory")
+    @TimeLimiter(name = "inventory")
+    public CompletableFuture<OrderResponse> placeOrder(OrderRequest orderRequest, String userId) {
+        long startTime = System.currentTimeMillis();
+        return CompletableFuture.supplyAsync(() -> {
+            if (!ordersEnabled) {
+                log.warn("Order rejected: Order service is disabled");
+                throw new RuntimeException("Order service is disabled");
+            }
+            log.info("Colocando nueva orden...");
+
+            for (var item : orderRequest.getOrderLineItemsDtoList()) {
+                String sku = item.getSku();
+                Integer quantity = item.getQuantity();
+                try {
+                    // Usando WebClient
+                /*webClientBuilder.build().put()
+                        .uri("http://localhost:8082/api/v1/inventory/reduce/" + sku,
+                                uriBuilder -> uriBuilder.queryParam("quantity", quantity).build())
+                        .retrieve()
+                        .bodyToMono(String.class)
+                        .block();*/
+
+                    // Usando Http Interfaces
+                    inventoryClient.reduceStock(sku, quantity);
+                } catch (Exception e) {
+                    log.error("Error al reducir el stock para el producto {}: {}", sku, e.getMessage());
+                    throw new IllegalArgumentException("No se pudo procesar la orden del producto: Stock insuficiente o error de inventario");
+                }
+            }
+
+            // Mapeo manual de items para asegurar la lista
+            List<OrderLineItems> orderLineItems = orderRequest.getOrderLineItemsDtoList()
+                    .stream()
+                    .map(orderMapper::toOrderLineItems)
+                    .toList();
+
+            Order order = new Order();
+            order.setUserId(userId);
+            order.setOrderNumber(UUID.randomUUID().toString());
+            order.setOrderLineItemsList(orderLineItems);
+
+            long endTime = System.currentTimeMillis();
+            long duration = endTime - startTime;
+            if (duration > 3000) { // mas de 3 segundos, esto para cortar la ejecucion del hilo
+                /**
+                 * Aca se controla el Timeout desde el servicio Order, por lo tanto se controla que la transaccion,
+                 * en este caso el guardado en base de datos del servicio Order, no se realice cuando el servicio inventory
+                 * tarde mas de 3 segundos en responder
+
+                 * Al realizar una llamada sincrona al servicio de inventario, este no se entera de que la transaccion en el servicio
+                 * Order se cancelo por la tardancia de Inventory ademas de que el pedido finalmente no se realizo (no se guardo)
+                 * por lo tanto Inventory NO deberia descontar el stock para que no haya una inconsistencia, si lo hace porque
+                 * la peticion se hizo, solo que el servicio Order, en este ejemplo, tiene una regla de negocio que espera hasta maximo
+                 * 3 segundos por la respuesta (caso hipotetico).
+
+                 * Este es un inconveniente en un sistema distribuido sincrono, para solucionarlo se puede usar una arquitectura orientada a
+                 * eventos, con uso de rabbitMQ por ejemplo, en esta se tendra un coordinador de eventos como ORDER_PLACED ORDER_REJECTED
+                 * INVENTORY_REDUCE_STOCK
+                 *
+                 *
+                 */
+                log.warn("Timeout detectado internamente ({} ms). Abortando guardado en BD.", duration);
+                throw new RuntimeException("Timeout excedido - Rollback manual");
+            }
+
+            // Guardamos y capturamos la entidad persistida
+            Order savedOrder = orderRepository.save(order);
+            log.info("Orden guardada con éxito. ID: {}", savedOrder.getId());
+
+            return orderMapper.toOrderResponse(savedOrder);
+        });
+    }
+
+    public OrderResponse fallbackMethodNoAsync(OrderRequest orderRequest, String userId, Throwable throwable) {
+        log.error("Fallback Order Request Error", throwable);
+
+        throw new RuntimeException("El servicio de inventario no responde. Por favor intente mas tarde.");
+    }
+
+    /**
+     * Se creo para no eliminar el metodo placeOrder usado como documentacion del uso Time Limiter (Timeout pattern)
+     */
+    @Override
+    @Transactional
+    @CircuitBreaker(name = "inventory", fallbackMethod = "fallbackMethodNoAsync")
+    @Retry(name = "inventory")
+    public OrderResponse createOrder(OrderRequest orderRequest, String userId) {
         if (!ordersEnabled) {
             log.warn("Order rejected: Order service is disabled");
             throw new RuntimeException("Order service is disabled");
