@@ -39,9 +39,19 @@ public class OrderController {
     }
 
     /**
-     * Se creo para no eliminar el metodo placeOrder usado como documentacion del uso Time Limiter (Timeout pattern)
+     * Integracion con RabbitMQ
      */
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public OrderResponse setOrder(@Valid @RequestBody OrderRequest orderRequest,
+                                                       @AuthenticationPrincipal Jwt jwt) {
+        return orderService.setOrder(orderRequest, jwt.getSubject());
+    }
+
+    /**
+     * Se creo para no eliminar el metodo placeOrder usado como documentacion del uso Time Limiter (Timeout pattern)
+     */
+    @PostMapping("/another/path")
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse createOrder(@Valid @RequestBody OrderRequest orderRequest,
                                                        @AuthenticationPrincipal Jwt jwt) {

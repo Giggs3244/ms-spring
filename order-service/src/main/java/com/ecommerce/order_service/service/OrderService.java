@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public interface OrderService {
-    CompletableFuture<OrderResponse> placeOrder(OrderRequest orderRequest, String userId); // Create
-    OrderResponse createOrder(OrderRequest orderRequest, String userId);  /**
+    CompletableFuture<OrderResponse> placeOrder(OrderRequest orderRequest, String userId); // Create Order - Integracion con estrategia timeout (TimeLimiter de resilience4j)
+    OrderResponse setOrder(OrderRequest orderRequest, String userId); // Create Order - Integracion con RabbitMQ
+    OrderResponse createOrder(OrderRequest orderRequest, String userId); // Create Order - Integracion servicio http
+    /**
      * Se creo para no eliminar el metodo placeOrder usado como documentacion del uso Time Limiter (Timeout pattern)
      */
     List<OrderResponse> getOrders(String userId, boolean isAdmin);                  // Read All by userId

@@ -2,6 +2,7 @@ package com.ecommerce.order_service.service.impl;
 
 import com.ecommerce.order_service.dto.OrderRequest;
 import com.ecommerce.order_service.dto.OrderResponse;
+import com.ecommerce.order_service.event.OrderPlacedEvent;
 import com.ecommerce.order_service.exception.ResourceNotFoundException;
 import com.ecommerce.order_service.mapper.OrderMapper;
 import com.ecommerce.order_service.model.Order;
@@ -14,6 +15,7 @@ import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Service;
@@ -33,10 +35,50 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     // Usando WebClient
     // private final WebClient.Builder webClientBuilder;
-    private final InventoryClient inventoryClient;
+    private final InventoryClient inventoryClient; // Ya NO se utiliza, antes de integrar rabbit mq, se utilizaba para consumir directamente el ms inventory-service
+    private final RabbitTemplate rabbitTemplate;
 
     @Value("${orders.enabled:true}")
     private boolean ordersEnabled;
+
+    /**
+     * Aqui integracion con rabbit mq
+     */
+    @Override
+    @Transactional
+    public OrderResponse setOrder(OrderRequest orderRequest, String userId) {
+        if (!ordersEnabled) {
+            log.warn("Order rejected: Order service is disabled");
+            throw new RuntimeException("Order service is disabled");
+        }
+        log.info("Colocando nueva orden...");
+
+        // Mapeo manual de items para asegurar la lista
+        List<OrderLineItems> orderLineItems = orderRequest.getOrderLineItemsDtoList()
+                .stream()
+                .map(orderMapper::toOrderLineItems)
+                .toList();
+
+        Order order = new Order();
+        order.setUserId(userId);
+        order.setOrderNumber(UUID.randomUUID().toString());
+        order.setOrderLineItemsList(orderLineItems);
+
+        // Guardamos y capturamos la entidad persistida
+        Order savedOrder = orderRepository.save(order);
+        log.info("Orden guardada con éxito. ID: {}", savedOrder.getId());
+
+        List<OrderPlacedEvent.OrderItemEvent> orderItems = order.getOrderLineItemsList().stream().map(
+                item -> new OrderPlacedEvent.OrderItemEvent(item.getSku(), item.getPrice(), item.getQuantity())
+        ).toList();
+
+        var orderEvent = new OrderPlacedEvent(savedOrder.getOrderNumber(), orderRequest.getEmail(), orderItems);
+
+        // El exchange debe ser el mismo definido en RabbitMQConfig.EXCHANGE_NAME
+        rabbitTemplate.convertAndSend("order-events", "order.placed", orderEvent);
+
+        return orderMapper.toOrderResponse(savedOrder);
+    }
 
     /**
      * El metodo de fallback del circuit breaker debe tener la misma firma que le metodo original, con el parametro adicional y final: Throwable

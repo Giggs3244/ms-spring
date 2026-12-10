@@ -1,5 +1,6 @@
 package com.ecommerce.order_service.event;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -11,14 +12,14 @@ import java.util.List;
  * Quien tenga el evento tiene la estructura completa.
  */
 public record OrderPlacedEvent(String orderNumber, String email, List<OrderItemEvent> items) {
-    public record OrderItemEvent(String sku, String price, Integer quantity) {}
+    public record OrderItemEvent(String sku, java.math.BigDecimal price, Integer quantity) {}
 
     /**
      * Ejemplo uso de records
      */
     static void main(String[] args) {
-        var item1 = new OrderItemEvent("sku", "price", 1); // o OrderPlacedEvent.OrderItemEvent
-        var item2 = new OrderPlacedEvent.OrderItemEvent("sku", "price", 2);
+        var item1 = new OrderItemEvent("sku", BigDecimal.valueOf(123), 1); // o se usa OrderPlacedEvent.OrderItemEvent por fuera de la definicion del record
+        var item2 = new OrderPlacedEvent.OrderItemEvent("sku", BigDecimal.valueOf(123), 2);
 
         var evento = new OrderPlacedEvent("123", "email@correo.com", List.of(item1, item2));
 

@@ -68,3 +68,17 @@ http://localhost:8080/realms/ecommerce-realm/account
 ## Revisar estado circuit breaker con actuator
 
 http://localhost:port_ms/actuator/circuitbreakers
+
+# RabbitMQ
+
+## Para ingresar a la consola web de RabbitMQ
+
++ http://localhost:15672/
++ user: guest
++ pass: guest
++ Configuracion definida en el archivo docker-compose.yml
+
+# Discovery server (Spring Eureka)
+
++ http://localhost:8761/
++ Definicion en el archivo: D:\repositories\java\microservice-ecommerce\discovery-server\src\main\resources\application.yaml
