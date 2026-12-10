@@ -10,7 +10,7 @@ public class RabbitMQConfig {
 
     /**
      *Bean que convierte los mensajes (objetos Java) en texto con formato json plano
-     *      * sin este bean, los mensajes tendrian un formato Java que otros lenguajes no pueden entender
+     *      * sin este bean, los mensajes tendrian un formato Java (serializacion - bytes) que otros lenguajes no pueden entender
      */
     @Bean
     public MessageConverter messageConverter() {
