@@ -7,6 +7,7 @@ import com.ecommerce.order_service.exception.ResourceNotFoundException;
 import com.ecommerce.order_service.mapper.OrderMapper;
 import com.ecommerce.order_service.model.Order;
 import com.ecommerce.order_service.model.OrderLineItems;
+import com.ecommerce.order_service.model.OrderStatus;
 import com.ecommerce.order_service.repository.OrderRepository;
 import com.ecommerce.order_service.service.OrderService;
 import com.ecommerce.order_service.service.client.InventoryClient;
@@ -18,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
+import org.springframework.data.repository.core.support.RepositoryMethodInvocationListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,12 +39,14 @@ public class OrderServiceImpl implements OrderService {
     // private final WebClient.Builder webClientBuilder;
     private final InventoryClient inventoryClient; // Ya NO se utiliza, antes de integrar rabbit mq, se utilizaba para consumir directamente el ms inventory-service
     private final RabbitTemplate rabbitTemplate;
+    private final RepositoryMethodInvocationListener repositoryMethodInvocationListener;
 
     @Value("${orders.enabled:true}")
     private boolean ordersEnabled;
 
     /**
-     * Aqui integracion con rabbit mq
+     * Latest implementation.
+     * Aqui integracion con rabbit mq.
      */
     @Override
     @Transactional
@@ -63,6 +67,7 @@ public class OrderServiceImpl implements OrderService {
         order.setUserId(userId);
         order.setOrderNumber(UUID.randomUUID().toString());
         order.setOrderLineItemsList(orderLineItems);
+        order.setStatus(OrderStatus.PLACED);
 
         // Guardamos y capturamos la entidad persistida
         Order savedOrder = orderRepository.save(order);
@@ -75,6 +80,8 @@ public class OrderServiceImpl implements OrderService {
         var orderEvent = new OrderPlacedEvent(savedOrder.getOrderNumber(), orderRequest.getEmail(), orderItems);
 
         // El exchange debe ser el mismo definido en RabbitMQConfig.EXCHANGE_NAME
+        // Aca se envia el mensaje (atributo orderEvent) al exchange order-events con la routingKey: order.placed
+        // NO SE envia directo a una cola, rabbit se encarga de eso a traves del exchange
         rabbitTemplate.convertAndSend("order-events", "order.placed", orderEvent);
 
         return orderMapper.toOrderResponse(savedOrder);
@@ -275,5 +282,21 @@ public class OrderServiceImpl implements OrderService {
         }
         orderRepository.deleteById(id);
         log.info("Orden eliminada. ID: {}", id);
+    }
+
+    @Override
+    @Transactional
+    public void updateOrderStatus(String orderNumber, OrderStatus orderStatus) {
+        log.info("Order status update requested. {}: {}", orderNumber, orderStatus);
+        orderRepository.findByOrderNumber(orderNumber).ifPresentOrElse(
+                (order) -> {
+                    order.setStatus(orderStatus);
+                    orderRepository.save(order);
+                    log.info("Orden actualizado. ID: {}", orderNumber);
+                },
+                () -> {
+                    log.error("No se pudo actualizar el orden del producto: {}", orderNumber);
+                }
+        );
     }
 }

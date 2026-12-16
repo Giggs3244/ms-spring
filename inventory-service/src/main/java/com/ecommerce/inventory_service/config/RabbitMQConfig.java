@@ -26,8 +26,8 @@ public class RabbitMQConfig {
      * Con durable true, la cola va a sobrevivir a un reinicio: No se va a eliminar
      */
     @Bean
-    public Queue nofiticationQueue() {
-        return new Queue("notification-queue", true);
+    public Queue inventoryQueue() {
+        return new Queue("inventory-queue", true);
     }
 
     /**
@@ -43,7 +43,7 @@ public class RabbitMQConfig {
      *  el exchange envia una copia del mensaje a la cola inventoryQueue
      */
     @Bean
-    public Binding binding(Queue nofiticationQueue, TopicExchange orderEventExchange) {
-        return BindingBuilder.bind(nofiticationQueue).to(orderEventExchange).with("order.placed");
+    public Binding binding(Queue inventoryQueue, TopicExchange orderEventExchange) {
+        return BindingBuilder.bind(inventoryQueue).to(orderEventExchange).with("order.placed");
     }
 }

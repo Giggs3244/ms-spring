@@ -82,3 +82,9 @@ http://localhost:port_ms/actuator/circuitbreakers
 
 + http://localhost:8761/
 + Definicion en el archivo: D:\repositories\java\microservice-ecommerce\discovery-server\src\main\resources\application.yaml
+
+# Config server 
+
++ Se accede a traves del puerto 8888, seguido del nombre del archivo que se quiere revisar, se utiliza: default (por defecto) cuando no se tienen perfiles configurados (no tengo idea como se configuran)
++ http://localhost:8888/api-gateway/default
++ http://localhost:8888/notification-service-prod/default
