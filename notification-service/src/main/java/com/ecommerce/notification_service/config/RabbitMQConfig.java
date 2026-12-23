@@ -1,13 +1,16 @@
 package com.ecommerce.notification_service.config;
 
-import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.BindingBuilder;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.TopicExchange;
+import com.ecommerce.notification_service.event.OrderCancelledEvent;
+import com.ecommerce.notification_service.event.OrderConfirmedEvent;
+import org.springframework.amqp.core.*;
+import org.springframework.amqp.support.converter.DefaultClassMapper;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Configuration
 public class RabbitMQConfig {
@@ -15,19 +18,45 @@ public class RabbitMQConfig {
     /**
      * Bean que convierte los mensajes (objetos Java) en texto con formato json plano
      * sin este bean, los mensajes tendrian un formato Java que otros lenguajes no pueden entender
+
+     * Es un interceptor, mapea los eventos recibidos en la clase OrderEventsListener a clases locales de este ms.
+     *
      */
     @Bean
     public MessageConverter messageConverter() {
-        return new JacksonJsonMessageConverter();
+        // Usamos la versión moderna de Jackson para Spring Boot 4
+        JacksonJsonMessageConverter converter = new JacksonJsonMessageConverter();
+        DefaultClassMapper classMapper = new DefaultClassMapper();
+
+        // Permitimos que confíe en nuestros paquetes de eventos
+        classMapper.setTrustedPackages("*");
+
+        // MAPEAREMOS LAS IDENTIDADES:
+        // "Nombre de clase que viene del emisor" -> "Clase local que la recibe"
+        Map<String, Class<?>> idClassMapping = new HashMap<>();
+
+        // Si viene un 'OrderPlacedEvent' desde Inventario, lo tratamos como 'OrderConfirmedEvent' local
+        idClassMapping.put("com.ecommerce.inventory_service.event.OrderPlacedEvent", OrderConfirmedEvent.class);
+
+        // Si viene una cancelación, la mapeamos a nuestra clase local de cancelación
+        idClassMapping.put("com.ecommerce.inventory_service.event.OrderCancelledEvent", OrderCancelledEvent.class);
+
+        classMapper.setIdClassMapping(idClassMapping);
+        converter.setClassMapper(classMapper);
+
+        return converter;
     }
 
     /**
      * Este bean crea la cola.
-     * Con durable true, la cola va a sobrevivir a un reinicio: No se va a eliminar
+     * Con durable, la cola va a sobrevivir a un reinicio: No se va a eliminar.
      */
     @Bean
     public Queue nofiticationQueue() {
-        return new Queue("notification-queue", true);
+        return QueueBuilder.durable("notification-queue")
+                .withArgument("x-dead-letter-exchange", "notification-dlx")
+                .withArgument("x-dead-letter-routing-key", "notification.dead")
+                .build();
     }
 
     /**
@@ -50,5 +79,24 @@ public class RabbitMQConfig {
     @Bean
     public Binding cancelledBinding(Queue nofiticationQueue, TopicExchange orderEventExchange) {
         return BindingBuilder.bind(nofiticationQueue).to(orderEventExchange).with("order.cancelled");
+    }
+
+    /**
+     * Se usa DirectExchange ya que el mensaje fallido se enviara unicamente a una cola.
+     * A la DLQ. Despues de que un mensaje falle la cantidad de reintentos configurados, se envia a la DLQ.
+     */
+    @Bean
+    public DirectExchange deadLetterExchange() {
+        return new DirectExchange("notification-dlx");
+    }
+
+    @Bean
+    public Queue nofiticationDeadLetterQueue() {
+        return new Queue("notification-dlq", true);
+    }
+
+    @Bean
+    public Binding deadLetterBinding(Queue nofiticationDeadLetterQueue, TopicExchange deadLetterExchange) {
+        return BindingBuilder.bind(nofiticationDeadLetterQueue).to(deadLetterExchange).with("notification.dead");
     }
 }
