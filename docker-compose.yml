@@ -75,6 +75,15 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq # <--- ¡La persistencia!
 
+  grafana-lgtm:
+    image: 'grafana/otel-lgtm:latest'
+    ports:
+      - '3000:3000'
+      - '4317:4317'
+      - '4318:4318'
+    environment:
+      - OTEL_METRIC_EXPORT_INTERVAL=5000 # cada 5 segundos envia las metricas a grafana
+
 #  # 2. Nuestra Aplicación (Product Service)
 #  product-service: # identificador - nombre del servicio usado por docker para temas de red y logs
 #    build: product-service              # Usa el Dockerfile de la carpeta actual
