@@ -8,8 +8,8 @@ spring:
           # Con esta configuracion se hace referencia a un repositorio en github privado
           # se requiere uri, username y password (es un Fine-grained personal access tokens)
           uri: https://github.com/Giggs3244/ms-ecommerce-config-data.git
-          username: ${GITHUB_USER} # El token expira el 11 de diciembre de 2026 (30 dias)
-          password: ${GITHUB_TOKEN} # Para evitar versionar datos sensibles, en la configuracion para ejecutar ConfigServerApplication en Intellij, puntualmente en environment variables, se agregaron, para que al momentor de ejecutar el servidor de configuracion tome los valores de las variables
+          username: ${GITHUB_USER} # El token expira el 04 de enero de 2027
+          password: ${GITHUB_TOKEN} # Para evitar versionar datos sensibles, en la configuracion para ejecutar ConfigServerApplication en Intellij, puntualmente en environment variables, se agregaron, para que al momento de ejecutar el servidor de configuracion tome los valores de las variables. Si se va a modificar el token, realizar el cambio en el archivo: D:/repositories/config-server-vars.env
           # uri: D:\repositories\java\microservice-ecommerce\config-data
           # Con esta configuracion se hace referencia a una ruta local. Para que funcione unicamente se requiere la uri.
           clone-on-start: true

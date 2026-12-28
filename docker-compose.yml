@@ -75,12 +75,12 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq # <--- ¡La persistencia!
 
-  grafana-lgtm:
-    image: 'grafana/otel-lgtm:latest'
+  grafana-lgtm: # Grafana es un conjunto de herramientas para observabilidad
+    image: 'grafana/otel-lgtm:latest' # LGTM: Loki, Grafana, Tempo y Mimir/Prometheus
     ports:
-      - '3000:3000'
-      - '4317:4317'
-      - '4318:4318'
+      - '3000:3000' # interface de grafana para visualizar desde un navegador
+      - '4317:4317' # ingesta OpenTelemetry (OTLP) por gRPC
+      - '4318:4318' # ingesta OpenTelemetry (OTLP) por http
     environment:
       - OTEL_METRIC_EXPORT_INTERVAL=5000 # cada 5 segundos envia las metricas a grafana
 
