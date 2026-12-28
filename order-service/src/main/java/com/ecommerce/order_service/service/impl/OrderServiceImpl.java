@@ -10,16 +10,17 @@ import com.ecommerce.order_service.model.OrderLineItems;
 import com.ecommerce.order_service.model.OrderStatus;
 import com.ecommerce.order_service.repository.OrderRepository;
 import com.ecommerce.order_service.service.OrderService;
+import com.ecommerce.order_service.service.OutboxService;
 import com.ecommerce.order_service.service.client.InventoryClient;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
-import org.springframework.data.repository.core.support.RepositoryMethodInvocationListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +40,7 @@ public class OrderServiceImpl implements OrderService {
     // private final WebClient.Builder webClientBuilder;
     private final InventoryClient inventoryClient; // Ya NO se utiliza, antes de integrar rabbit mq, se utilizaba para consumir directamente el ms inventory-service
     private final RabbitTemplate rabbitTemplate;
-    private final RepositoryMethodInvocationListener repositoryMethodInvocationListener;
+    private final OutboxService outboxService;
 
     @Value("${orders.enabled:true}")
     private boolean ordersEnabled;
@@ -82,7 +83,17 @@ public class OrderServiceImpl implements OrderService {
         // El exchange debe ser el mismo definido en RabbitMQConfig.EXCHANGE_NAME
         // Aca se envia el mensaje (atributo orderEvent) al exchange order-events con la routingKey: order.placed
         // NO SE envia directo a una cola, rabbit se encarga de eso a traves del exchange
-        rabbitTemplate.convertAndSend("order-events", "order.placed", orderEvent);
+        boolean sentToRabbit = false;
+        try {
+            rabbitTemplate.convertAndSend("order-events", "order.placed", orderEvent);
+            sentToRabbit = true;
+        } catch (AmqpException e) {
+            log.error("RabbitMQ caido {}", e.getMessage());
+        }
+
+        outboxService.saveOrderPlacedEvent(orderEvent, sentToRabbit);
+
+        log.info("Evento enviado a RabbitMQ: {}", orderEvent.orderNumber());
 
         return orderMapper.toOrderResponse(savedOrder);
     }

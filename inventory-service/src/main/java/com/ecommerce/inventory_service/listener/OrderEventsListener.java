@@ -1,6 +1,7 @@
 package com.ecommerce.inventory_service.listener;
 
 import com.ecommerce.inventory_service.event.OrderCancelledEvent;
+import com.ecommerce.inventory_service.event.OrderConfirmedEvent;
 import com.ecommerce.inventory_service.event.OrderPlacedEvent;
 import com.ecommerce.inventory_service.service.InventoryService;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +42,9 @@ public class OrderEventsListener {
                 inventoryService.reduceStock(item.sku(), item.quantity());
             });
 
-            rabbitTemplate.convertAndSend("order-events", "order.confirmed",  orderPlacedEvent);
+            OrderConfirmedEvent confirmedEvent = new OrderConfirmedEvent(orderPlacedEvent.orderNumber(), orderPlacedEvent.email());
+
+            rabbitTemplate.convertAndSend("order-events", "order.confirmed",  confirmedEvent);
 
             log.info("Stock reduced for order: {}", orderPlacedEvent.orderNumber());
         } catch (Exception e) {
