@@ -28,7 +28,7 @@ public class SecurityConfig {
                             .pathMatchers("/eureka/**").permitAll()
 
                             .pathMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
-                            .pathMatchers(HttpMethod.GET, "/api/v1/inventory/**").permitAll()
+                            .pathMatchers(HttpMethod.GET, "/api/v1/inventory/**").authenticated()
                             .pathMatchers("/api/v1/products/**").hasRole(Role.ADMIN.name())
                             .pathMatchers("/api/v1/inventory/**").hasRole(Role.ADMIN.name())
 

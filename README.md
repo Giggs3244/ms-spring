@@ -24,7 +24,7 @@ Esto para que el Servidor Descubrimiento de Eureka, identifique a todas las inst
 
 ![allow-vm-options.png](allow-vm-options.png)
 
-# Para ejecutar y probar las peticiones Http
+# Para ejecutar y probar las peticiones Http (unicamente en la version ultimate de intellij)
 
 + Abrir el archivo generated-requests.http en IntelliJ IDEA
 + Ejecutar la petición deseada

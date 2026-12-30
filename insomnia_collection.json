@@ -1,0 +1,118 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "manual",
+  "resources": [
+    { "_id": "wrk_ecommerce", "_type": "workspace", "parentId": null, "name": "microservice-ecommerce", "scope": "collection" },
+    { "_id": "env_base", "_type": "environment", "parentId": "wrk_ecommerce", "name": "Base Environment", "data": { "token": "", "token_admin": "" } },
+
+    { "_id": "fld_inventory", "_type": "request_group", "parentId": "wrk_ecommerce", "name": "Inventory", "metaSortKey": 1 },
+    { "_id": "fld_order", "_type": "request_group", "parentId": "wrk_ecommerce", "name": "Order", "metaSortKey": 2 },
+    { "_id": "fld_product", "_type": "request_group", "parentId": "wrk_ecommerce", "name": "Product", "metaSortKey": 3 },
+
+    {
+      "_id": "req_inv_1", "_type": "request", "parentId": "fld_inventory", "metaSortKey": 1,
+      "name": "get all",
+      "description": "usando api gateway localhost:9000 usando el microservicio directo localhost:8082",
+      "method": "GET", "url": "http://localhost:9000/api/v1/inventory"
+    },
+    {
+      "_id": "req_inv_2", "_type": "request", "parentId": "fld_inventory", "metaSortKey": 2,
+      "name": "create",
+      "method": "POST", "url": "http://localhost:8082/api/v1/inventory",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": { "mimeType": "application/json", "text": "{\n  \"sku\": \"iPhone 14 Pro Max\",\n  \"quantity\": 1000\n}" }
+    },
+    {
+      "_id": "req_inv_3", "_type": "request", "parentId": "fld_inventory", "metaSortKey": 3,
+      "name": "refresh config",
+      "method": "POST", "url": "http://localhost:8082/actuator/refresh"
+    },
+    {
+      "_id": "req_inv_4", "_type": "request", "parentId": "fld_inventory", "metaSortKey": 4,
+      "name": "check quantity",
+      "method": "GET", "url": "http://localhost:8082/api/v1/inventory/iPhone%2015%20Pro%20Max",
+      "parameters": [{ "name": "quantity", "value": "{% faker 'randomInt' %}" }]
+    },
+
+    {
+      "_id": "req_ord_1", "_type": "request", "parentId": "fld_order", "metaSortKey": 1,
+      "name": "check error: empty",
+      "description": "usando api gateway localhost:9000 usando el microservicio directo localhost:8081",
+      "method": "POST", "url": "http://localhost:9000/api/v1/order",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": { "mimeType": "application/json", "text": "{\n  \"orderLineItemsDtoList\": []\n}" }
+    },
+    {
+      "_id": "req_ord_2", "_type": "request", "parentId": "fld_order", "metaSortKey": 2,
+      "name": "refresh config",
+      "method": "POST", "url": "http://localhost:62851/actuator/refresh"
+    },
+    {
+      "_id": "req_ord_3", "_type": "request", "parentId": "fld_order", "metaSortKey": 3,
+      "name": "create order",
+      "method": "POST", "url": "http://localhost:9000/api/v1/order",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.token }}" },
+      "body": { "mimeType": "application/json", "text": "{\n  \"email\": \"bryan@gmail.com\",\n  \"orderLineItemsDtoList\": [{\n    \"sku\": \"iPhone 14 Pro Max\",\n    \"price\": 1500.50,\n    \"quantity\": 3\n  }]\n}" }
+    },
+    {
+      "_id": "req_ord_4", "_type": "request", "parentId": "fld_order", "metaSortKey": 4,
+      "name": "check error: invalid body",
+      "description": "para comprobar la respuesta personalizada",
+      "method": "POST", "url": "http://localhost:9000/api/v1/order",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": { "mimeType": "application/json", "text": "{\n  \"orderLineItemsDtoList\": [{\n    \"sku\": \"\",\n    \"price\": -1500.50,\n    \"quantity\": 0\n  },\n    {\n      \"sku\": \"iphone_18_pro_max\",\n      \"price\": 1200,\n      \"quantity\": -3\n    }]\n}" }
+    },
+    {
+      "_id": "req_ord_5", "_type": "request", "parentId": "fld_order", "metaSortKey": 5,
+      "name": "check error: invalid quantity",
+      "method": "POST", "url": "http://localhost:8081/api/v1/order",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": { "mimeType": "application/json", "text": "{\n  \"orderLineItemsDtoList\": [{\n    \"sku\": \"\",\n    \"price\": -1500.50,\n    \"quantity\": 0\n  },\n    {\n      \"sku\": \"iphone_18_pro_max\",\n      \"price\": 1200,\n      \"quantity\": -3\n    }]\n}" }
+    },
+    {
+      "_id": "req_ord_6", "_type": "request", "parentId": "fld_order", "metaSortKey": 6,
+      "name": "get all",
+      "method": "GET", "url": "http://localhost:9000/api/v1/order",
+      "authentication": { "type": "bearer", "token": "{{ _.token }}" }
+    },
+    {
+      "_id": "req_ord_7", "_type": "request", "parentId": "fld_order", "metaSortKey": 7,
+      "name": "get specific order",
+      "method": "GET", "url": "http://localhost:8081/api/v1/order/1"
+    },
+
+    {
+      "_id": "req_prd_1", "_type": "request", "parentId": "fld_product", "metaSortKey": 1,
+      "name": "get all",
+      "description": "usando api gateway localhost:9000 usando el microservicio directo localhost:8080",
+      "method": "GET", "url": "http://localhost:9000/api/v1/products",
+      "authentication": { "type": "bearer", "token": "{{ _.token }}" }
+    },
+    {
+      "_id": "req_prd_2", "_type": "request", "parentId": "fld_product", "metaSortKey": 2,
+      "name": "get specific product",
+      "method": "GET", "url": "http://localhost:9000/api/v1/products/4",
+      "authentication": { "type": "bearer", "token": "{{ _.token }}" }
+    },
+    {
+      "_id": "req_prd_3", "_type": "request", "parentId": "fld_product", "metaSortKey": 3,
+      "name": "health check",
+      "method": "GET", "url": "http://localhost:9000/actuator/health"
+    },
+    {
+      "_id": "req_prd_4", "_type": "request", "parentId": "fld_product", "metaSortKey": 4,
+      "name": "create product",
+      "method": "POST", "url": "http://localhost:9000/api/v1/products",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.token_admin }}" },
+      "body": { "mimeType": "application/json", "text": "{\n    \"name\": \"Monitor Samsung Odyssey G5\",\n    \"description\": \"34 pulgadas\",\n    \"price\": 700000\n}" }
+    },
+    {
+      "_id": "req_prd_5", "_type": "request", "parentId": "fld_product", "metaSortKey": 5,
+      "name": "refresh config",
+      "method": "POST", "url": "http://localhost:8080/actuator/refresh"
+    }
+  ]
+}
